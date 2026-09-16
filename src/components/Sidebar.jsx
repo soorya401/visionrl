@@ -12,12 +12,20 @@ import {
   Sparkles,
   Cpu,
   Zap,
+  Users,
+  UserX,
+  FileText,
+  BarChart3,
   ChevronRight
 } from 'lucide-react';
 
 export default function Sidebar({ activeTab, setActiveTab, activeIncidentsCount }) {
   const menuItems = [
-    { id: 'command_center', label: 'Command Center', sub: 'Live Feeds & AI Overlays', icon: Video },
+    { id: 'command_center', label: 'Command Center', sub: 'Live Feeds & Vision Overlays', icon: Video },
+    { id: 'analytics_graphs', label: 'Analytics Graphs', sub: 'Spatial Trends & Metrics', icon: BarChart3 },
+    { id: 'pedestrian_monitor', label: 'Pedestrian Counter', sub: 'Real-Time Crowd Density', icon: Users },
+    { id: 'suspicious_detector', label: 'Suspicious Detector', sub: 'Gait & Threat Tracking', icon: UserX },
+    { id: 'auto_reports', label: 'Auto-Report Generator', sub: 'Filing & Police Dossiers', icon: FileText },
     { id: 'digital_twin', label: 'City Digital Twin', sub: '2D/3D Urban Grid', icon: Map },
     { id: 'marl_sim', label: 'MARL RL Simulator', sub: 'Multi-Agent Policy', icon: Bot },
     { id: 'ai_studio', label: 'AI Model Studio', sub: 'Neural Weights & Tuning', icon: Cpu },

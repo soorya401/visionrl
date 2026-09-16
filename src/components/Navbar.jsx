@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Eye, ShieldAlert, Cpu, Activity, Bell, Radio, AlertTriangle } from 'lucide-react';
+import { Eye, ShieldAlert, Cpu, Activity, Bell, Radio, AlertTriangle, BookOpen, Siren } from 'lucide-react';
 
-export default function Navbar({ crisisMode, setCrisisMode, onTriggerAlert, activeIncidentsCount }) {
+export default function Navbar({ 
+  crisisMode, 
+  setCrisisMode, 
+  onTriggerAlert, 
+  activeIncidentsCount, 
+  onOpenFeatureGuide, 
+  onOpenEmergencyChat 
+}) {
   const [time, setTime] = useState(new Date().toLocaleTimeString());
 
   useEffect(() => {
@@ -54,6 +61,26 @@ export default function Navbar({ crisisMode, setCrisisMode, onTriggerAlert, acti
           {time}
         </div>
 
+        {/* Feature Explainer Quick Button */}
+        <button
+          onClick={onOpenFeatureGuide}
+          className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-hud transition-all hover:scale-105"
+          title="Open System Architecture & Feature Guide"
+        >
+          <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Feature Guide</span>
+        </button>
+
+        {/* 911 Emergency Chat Quick Button */}
+        <button
+          onClick={onOpenEmergencyChat}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/50 text-rose-200 text-xs font-hud transition-all hover:scale-105 shadow-sm shadow-rose-950"
+          title="Open Emergency Command Chatbot"
+        >
+          <Siren className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
+          <span className="hidden md:inline">911 AI Copilot</span>
+        </button>
+
         {/* Crisis Mode Toggle */}
         <button
           onClick={() => setCrisisMode(!crisisMode)}
@@ -64,16 +91,16 @@ export default function Navbar({ crisisMode, setCrisisMode, onTriggerAlert, acti
           }`}
         >
           <ShieldAlert className={`w-4 h-4 ${crisisMode ? 'text-rose-400' : 'text-slate-400'}`} />
-          <span>{crisisMode ? 'CRISIS MODE ACTIVE' : 'STANDARD MODE'}</span>
+          <span>{crisisMode ? 'CRISIS MODE' : 'STANDARD'}</span>
         </button>
 
         {/* Simulate Scenario Alert */}
         <button
           onClick={onTriggerAlert}
-          className="btn-cyber btn-cyber-rose text-xs"
+          className="btn-cyber btn-cyber-rose text-xs hidden sm:inline-flex"
         >
           <AlertTriangle className="w-4 h-4" />
-          <span className="hidden sm:inline">Simulate Threat</span>
+          <span>Threat</span>
         </button>
       </div>
     </header>

@@ -3,6 +3,10 @@ import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import HeaderStats from './components/HeaderStats';
 import LiveFeedGrid from './components/LiveFeedGrid';
+import AnalyticsDashboard from './components/AnalyticsDashboard';
+import RealtimePedestrianMonitor from './components/RealtimePedestrianMonitor';
+import SuspiciousPersonDetector from './components/SuspiciousPersonDetector';
+import AutoReportGenerator from './components/AutoReportGenerator';
 import DigitalTwinMap from './components/DigitalTwinMap';
 import MarlSimulator from './components/MarlSimulator';
 import AiModelStudio from './components/AiModelStudio';
@@ -27,6 +31,7 @@ export default function App() {
   const [drones, setDrones] = useState(INITIAL_DRONES);
   const [robots, setRobots] = useState(INITIAL_ROBOTS);
   const [emergencyUnits, setEmergencyUnits] = useState(EMERGENCY_UNITS);
+  const [customReports, setCustomReports] = useState([]);
 
   const [marlMetrics, setMarlMetrics] = useState({
     reward: 84.5,
@@ -48,6 +53,25 @@ export default function App() {
     setDrones(prev =>
       prev.map(d => d.id === 'DRONE-01' ? { ...d, status: 'EN_ROUTE_SECTOR_1' } : d)
     );
+  };
+
+  const handleGenerateReportFromTarget = (target) => {
+    const newReport = {
+      id: `REP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      title: `SUSPICIOUS PERSON REPORT: ${target.id}`,
+      generatedTime: new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC',
+      sector: target.sector,
+      cameraId: target.camera,
+      threatLevel: target.threatScore > 85 ? 'CRITICAL' : 'HIGH',
+      pedestrianCountAtIncident: 312,
+      suspectId: target.id,
+      summary: `Automated detection of ${target.behavior}. Clothing profile: ${target.clothing}. Gait Index: ${target.gaitAnomaly}.`,
+      recommendedDispatch: 'Dispatch Police Unit #101 + Airborne SkyGuard Drone',
+      status: 'AUTOMATICALLY_FILED'
+    };
+
+    setCustomReports([newReport, ...customReports]);
+    setActiveTab('auto_reports');
   };
 
   const activeIncidentsCount = cameras.filter(c => c.anomalyDetected).length;
@@ -82,6 +106,27 @@ export default function App() {
               cameras={cameras} 
               onDispatchUnit={handleConfirmDispatch} 
               crisisMode={crisisMode}
+            />
+          )}
+
+          {activeTab === 'analytics_graphs' && (
+            <AnalyticsDashboard />
+          )}
+
+          {activeTab === 'pedestrian_monitor' && (
+            <RealtimePedestrianMonitor />
+          )}
+
+          {activeTab === 'suspicious_detector' && (
+            <SuspiciousPersonDetector 
+              onDispatchUnit={handleConfirmDispatch}
+              onGenerateReport={handleGenerateReportFromTarget}
+            />
+          )}
+
+          {activeTab === 'auto_reports' && (
+            <AutoReportGenerator 
+              customReports={customReports}
             />
           )}
 

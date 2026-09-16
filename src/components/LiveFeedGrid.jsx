@@ -1,20 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { drawVisionOverlays } from '../engine/visionOverlayEngine';
+import { render360CameraFeed } from '../engine/camera360Engine';
 import { 
   Camera, 
-  Maximize2, 
-  Layers, 
+  RotateCw, 
   Sliders, 
   AlertTriangle, 
-  Flame, 
-  Users, 
   ShieldAlert, 
-  CheckCircle2, 
-  Radio, 
   Video, 
   Zap,
   Play,
-  RotateCw
+  Pause,
+  Compass,
+  RefreshCw
 } from 'lucide-react';
 
 export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
@@ -22,39 +19,66 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
   const [activeModel, setActiveModel] = useState('YOLOv8');
   const [showBoxes, setShowBoxes] = useState(true);
   const [showHeatmap, setShowHeatmap] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(true);
   const [ptzState, setPtzState] = useState({ pan: 42, tilt: -12, zoom: 2.4 });
 
   const canvasRefs = useRef({});
 
-  // Render bounding box overlays on canvas for each camera feed
+  // Real-time animation loop for continuous 360 rotation rendering
   useEffect(() => {
-    cameras.forEach((cam) => {
-      const canvas = canvasRefs.current[cam.id];
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        const img = new Image();
-        img.src = cam.feedUrl;
-        img.onload = () => {
-          canvas.width = img.width || 640;
-          canvas.height = img.height || 360;
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    let animationFrameId;
+    let tick = 0;
 
-          drawVisionOverlays(ctx, canvas.width, canvas.height, cam.detections, {
-            showBoundingBoxes: showBoxes,
-            showLabels: true,
+    const renderLoop = () => {
+      tick += 0.05;
+
+      cameras.forEach((cam) => {
+        const canvas = canvasRefs.current[cam.id];
+        if (canvas) {
+          if (canvas.width !== 640 || canvas.height !== 360) {
+            canvas.width = 640;
+            canvas.height = 360;
+          }
+
+          // Compute pan angle: auto-rotate 360 degrees if enabled!
+          const isSelected = selectedCamera.id === cam.id;
+          const currentPan = isSelected 
+            ? ptzState.pan 
+            : (cam.ptzAngle.pan + (autoRotate ? tick * 15 : 0)) % 360;
+
+          const currentPtz = isSelected ? ptzState : { ...cam.ptzAngle, pan: currentPan };
+
+          render360CameraFeed(canvas, cam, currentPtz, {
+            showBoxes,
             showHeatmap: showHeatmap || (cam.id === 'CAM-102'),
-            activeModel
+            activeModel,
+            tick
           });
-        };
+        }
+      });
+
+      if (autoRotate) {
+        setPtzState(prev => ({
+          ...prev,
+          pan: (prev.pan + 0.5) % 360
+        }));
       }
-    });
-  }, [cameras, showBoxes, showHeatmap, activeModel]);
+
+      animationFrameId = requestAnimationFrame(renderLoop);
+    };
+
+    renderLoop();
+
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [cameras, showBoxes, showHeatmap, activeModel, autoRotate, selectedCamera, ptzState]);
 
   const handlePtzAdjust = (axis, delta) => {
-    setPtzState(prev => ({
-      ...prev,
-      [axis]: parseFloat((prev[axis] + delta).toFixed(1))
-    }));
+    setPtzState(prev => {
+      let val = prev[axis] + delta;
+      if (axis === 'pan') val = (val + 360) % 360;
+      if (axis === 'zoom') val = Math.min(10, Math.max(1, val));
+      return { ...prev, [axis]: parseFloat(val.toFixed(1)) };
+    });
   };
 
   return (
@@ -63,12 +87,20 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
       <div className="glass-panel p-4 flex flex-wrap items-center justify-between gap-4 border border-slate-800">
         <div className="flex items-center gap-3">
           <Video className="w-5 h-5 text-cyan-400" />
-          <h2 className="text-sm font-hud text-white">Live Camera Matrix & Vision Engine</h2>
-          <span className="badge badge-cyan font-mono">5 ACTIVE FEEDS</span>
+          <h2 className="text-sm font-hud text-white">360° Continuous Rotating Camera Matrix</h2>
+          <span className="badge badge-cyan font-mono">5 ROTATING NODES</span>
         </div>
 
-        {/* Vision Filter Toggles */}
+        {/* Vision Filter & 360 Rotation Controls */}
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => setAutoRotate(!autoRotate)}
+            className={`btn-cyber text-xs ${autoRotate ? 'btn-cyber' : 'bg-slate-900 border-slate-700 text-slate-400'}`}
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${autoRotate ? 'animate-spin-slow text-cyan-400' : ''}`} />
+            <span>{autoRotate ? 'AUTO 360° PAN: ON' : 'AUTO 360° PAN: PAUSED'}</span>
+          </button>
+
           <label className="text-xs text-slate-400 flex items-center gap-2 cursor-pointer">
             <input 
               type="checkbox" 
@@ -77,16 +109,6 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
               className="rounded bg-slate-900 border-slate-700 text-cyan-500 focus:ring-cyan-500" 
             />
             <span>AI Bounding Boxes</span>
-          </label>
-
-          <label className="text-xs text-slate-400 flex items-center gap-2 cursor-pointer">
-            <input 
-              type="checkbox" 
-              checked={showHeatmap} 
-              onChange={(e) => setShowHeatmap(e.target.checked)} 
-              className="rounded bg-slate-900 border-slate-700 text-rose-500 focus:ring-rose-500" 
-            />
-            <span>Crowd Density Heatmap</span>
           </label>
 
           <div className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
@@ -108,7 +130,7 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
 
       {/* Main Grid + Sidebar Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Columns: Live Video Matrix */}
+        {/* Left 2 Columns: 360 Canvas Video Matrix */}
         <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
           {cameras.map((cam) => {
             const isSelected = selectedCamera.id === cam.id;
@@ -126,10 +148,10 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
                     <span className={`w-2 h-2 rounded-full ${cam.anomalyDetected ? 'bg-rose-500 animate-ping' : 'bg-emerald-400'}`}></span>
                     <span className="font-hud text-slate-200 truncate">{cam.name}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800">{cam.type}</span>
+                  <span className="font-mono text-[10px] text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800">360° PTZ</span>
                 </div>
 
-                {/* Video Canvas Container */}
+                {/* 360 Canvas Stream Viewport */}
                 <div className="relative aspect-video bg-black overflow-hidden scanline-effect">
                   <canvas 
                     ref={el => canvasRefs.current[cam.id] = el} 
@@ -138,17 +160,11 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
 
                   {/* Anomaly Overlay Alert Badge if triggered */}
                   {cam.anomalyDetected && (
-                    <div className="absolute top-3 left-3 bg-rose-950/90 border border-rose-500/80 px-2.5 py-1 rounded-lg flex items-center gap-2 text-rose-300 text-[11px] font-mono animate-pulse shadow-lg">
+                    <div className="absolute top-8 left-3 bg-rose-950/90 border border-rose-500/80 px-2.5 py-1 rounded-lg flex items-center gap-2 text-rose-300 text-[11px] font-mono animate-pulse shadow-lg">
                       <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
                       <span>{cam.anomalyType}</span>
                     </div>
                   )}
-
-                  {/* Camera Control HUD Bar */}
-                  <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between bg-slate-950/85 backdrop-blur-md px-2.5 py-1.5 rounded-lg border border-slate-800 text-[10px] font-mono text-slate-400 opacity-90 group-hover:opacity-100 transition-opacity">
-                    <div>PAN: {cam.ptzAngle.pan}° | TILT: {cam.ptzAngle.tilt}° | ZOOM: {cam.ptzAngle.zoom}x</div>
-                    <div className="text-emerald-400">60 FPS</div>
-                  </div>
                 </div>
 
                 {/* Detection Summary Pills */}
@@ -160,39 +176,40 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
                       </span>
                     ))}
                   </div>
-                  <span className="text-[10px] text-slate-500 font-mono">{cam.sectorId}</span>
+                  <span className="text-[10px] text-cyan-400 font-mono">PEDS: {cam.pedestrianCount}</span>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Right Column: Selected Feed Inspector & PTZ Override Controls */}
+        {/* Right Column: 360 Joystick & Pan Controls */}
         <div className="space-y-6">
           {/* PTZ Controller Card */}
           <div className="glass-panel p-5 space-y-4 border border-slate-800">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-hud text-cyan-400 uppercase tracking-wider flex items-center gap-2">
-                <RotateCw className="w-4 h-4 text-cyan-400" />
-                <span>PTZ Manual Override Controls</span>
+                <Compass className="w-4 h-4 text-cyan-400" />
+                <span>360° Joystick & Pan Controls</span>
               </h3>
               <span className="text-[10px] font-mono text-slate-400">{selectedCamera.id}</span>
             </div>
 
-            <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-xs space-y-3">
+            <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-xs space-y-3 font-mono">
               <div className="text-slate-300 font-semibold">{selectedCamera.name}</div>
               
-              {/* PTZ Directional Buttons */}
-              <div className="grid grid-cols-3 gap-2 w-36 mx-auto my-2 text-center font-hud text-xs">
-                <div></div>
-                <button onClick={() => handlePtzAdjust('tilt', 2)} className="p-2 bg-slate-800 hover:bg-cyan-600/40 rounded border border-slate-700 text-cyan-300">▲</button>
-                <div></div>
-                <button onClick={() => handlePtzAdjust('pan', -5)} className="p-2 bg-slate-800 hover:bg-cyan-600/40 rounded border border-slate-700 text-cyan-300">◄</button>
-                <button className="p-2 bg-slate-950 text-slate-500 rounded border border-slate-800 text-[10px]">RESET</button>
-                <button onClick={() => handlePtzAdjust('pan', 5)} className="p-2 bg-slate-800 hover:bg-cyan-600/40 rounded border border-slate-700 text-cyan-300">►</button>
-                <div></div>
-                <button onClick={() => handlePtzAdjust('tilt', -2)} className="p-2 bg-slate-800 hover:bg-cyan-600/40 rounded border border-slate-700 text-cyan-300">▼</button>
-                <div></div>
+              {/* 360 Degree Pan Dial */}
+              <div className="flex items-center justify-center gap-4 py-2">
+                <button onClick={() => handlePtzAdjust('pan', -15)} className="p-3 bg-slate-800 hover:bg-cyan-600/40 rounded-xl border border-slate-700 text-cyan-300 font-hud">
+                  ◄ 15° LEFT
+                </button>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-cyan-400">{Math.round(ptzState.pan % 360)}°</div>
+                  <div className="text-[9px] text-slate-500">PAN ANGLE</div>
+                </div>
+                <button onClick={() => handlePtzAdjust('pan', 15)} className="p-3 bg-slate-800 hover:bg-cyan-600/40 rounded-xl border border-slate-700 text-cyan-300 font-hud">
+                  15° RIGHT ►
+                </button>
               </div>
 
               {/* Zoom Slider */}
@@ -218,7 +235,7 @@ export default function LiveFeedGrid({ cameras, onDispatchUnit, crisisMode }) {
           <div className="glass-panel p-5 space-y-4 border border-slate-800">
             <h3 className="text-xs font-hud text-rose-400 uppercase tracking-wider flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-rose-400" />
-              <span>Real-time Anomaly Stream</span>
+              <span>360° Anomaly Detection Stream</span>
             </h3>
 
             <div className="space-y-3">

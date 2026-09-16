@@ -24,15 +24,20 @@ export const INITIAL_CAMERAS = [
     y: 280,
     fovAngle: 65,
     feedUrl: '/assets/cctv_intersection.jpg',
-    models: ['YOLOv8', 'RT-DETR', 'SlowFast-Action', 'ANPR-v3'],
+    pedestrianCount: 312,
+    inflowRate: 24,
+    outflowRate: 18,
+    suspiciousTargetsCount: 2,
+    models: ['YOLOv8', 'RT-DETR', 'SlowFast-Action', 'ANPR-v3', 'PedestrianCounter-v4'],
     detections: [
       { type: 'Vehicle', label: 'Car #402', confidence: 0.94, bbox: [120, 180, 160, 90] },
-      { type: 'Pedestrian', label: 'Crowd Group A', confidence: 0.89, bbox: [320, 140, 100, 110] },
+      { type: 'Pedestrian', label: 'Pedestrian #104', confidence: 0.96, bbox: [320, 140, 70, 110] },
+      { type: 'Suspicious Person', label: 'Target #901: Concealed Face & Loitering (8m)', confidence: 0.92, bbox: [410, 160, 80, 120], critical: true },
       { type: 'Traffic Violation', label: 'Illegal Parking', confidence: 0.91, bbox: [510, 220, 110, 80], warning: true }
     ],
     anomalyDetected: true,
-    anomalyType: 'Illegal Parking & Traffic Obstruction',
-    severity: 'MEDIUM'
+    anomalyType: 'Suspicious Loitering & Masked Concealment',
+    severity: 'HIGH'
   },
   {
     id: 'CAM-102',
@@ -49,13 +54,17 @@ export const INITIAL_CAMERAS = [
     y: 210,
     fovAngle: 85,
     feedUrl: '/assets/cctv_crowd_plaza.jpg',
-    models: ['MediaPipe-Pose', 'ViolenceNet-3D', 'CrowdDensity-AE'],
+    pedestrianCount: 482,
+    inflowRate: 45,
+    outflowRate: 32,
+    suspiciousTargetsCount: 3,
+    models: ['MediaPipe-Pose', 'ViolenceNet-3D', 'CrowdDensity-AE', 'GaitAnalyzer'],
     detections: [
-      { type: 'Crowd Density', label: 'Density: 4.2 pers/m²', confidence: 0.96, bbox: [100, 80, 480, 220], warning: true },
-      { type: 'Suspicious Behavior', label: 'Fight Gesture Detected', confidence: 0.88, bbox: [240, 160, 80, 90], alert: true }
+      { type: 'Crowd Density', label: 'Density: 4.8 pers/m²', confidence: 0.98, bbox: [100, 80, 480, 220], warning: true },
+      { type: 'Suspicious Person', label: 'Target #904: Sudden Directional Shift & Running', confidence: 0.94, bbox: [240, 160, 85, 110], alert: true }
     ],
     anomalyDetected: true,
-    anomalyType: 'Agitated Crowd & Violence Indicator',
+    anomalyType: 'Agitated Crowd & Aggressive Altercation',
     severity: 'HIGH'
   },
   {
@@ -73,6 +82,10 @@ export const INITIAL_CAMERAS = [
     y: 410,
     fovAngle: 110,
     feedUrl: '/assets/cctv_drone_view.jpg',
+    pedestrianCount: 189,
+    inflowRate: 12,
+    outflowRate: 15,
+    suspiciousTargetsCount: 1,
     models: ['Thermal-IR', 'MARL-Planner-V4', 'FireSmoke-YOLO'],
     detections: [
       { type: 'Fire/Smoke', label: 'Smoke Plume Detected', confidence: 0.95, bbox: [300, 110, 140, 120], critical: true },
@@ -97,6 +110,10 @@ export const INITIAL_CAMERAS = [
     y: 160,
     fovAngle: 50,
     feedUrl: '/assets/cctv_intersection.jpg',
+    pedestrianCount: 64,
+    inflowRate: 5,
+    outflowRate: 6,
+    suspiciousTargetsCount: 0,
     models: ['ANPR-v3', 'FaceNet-V2', 'Intrusion-AE'],
     detections: [
       { type: 'ANPR', label: 'Plate: 7XYZ89 (Authorized)', confidence: 0.99, bbox: [200, 200, 180, 70] },
@@ -121,6 +138,10 @@ export const INITIAL_CAMERAS = [
     y: 200,
     fovAngle: 75,
     feedUrl: '/assets/cctv_crowd_plaza.jpg',
+    pedestrianCount: 142,
+    inflowRate: 10,
+    outflowRate: 14,
+    suspiciousTargetsCount: 1,
     models: ['YOLOv8', 'AbandonedObject-Detector'],
     detections: [
       { type: 'Abandoned Object', label: 'Unattended Bag (14 mins)', confidence: 0.92, bbox: [380, 240, 60, 50], warning: true }
@@ -128,6 +149,74 @@ export const INITIAL_CAMERAS = [
     anomalyDetected: true,
     anomalyType: 'Abandoned Object Detected',
     severity: 'MEDIUM'
+  }
+];
+
+export const SUSPICIOUS_PERSON_TARGETS = [
+  {
+    id: 'TARGET-901',
+    camera: 'CAM-101 (Central Plaza)',
+    sector: 'Sector 1 (Downtown)',
+    threatScore: 92,
+    behavior: 'Concealed Face & Prolonged Loitering (8 mins)',
+    clothing: 'Black Hoodie, Tactical Backpack, Surgical Mask',
+    gaitAnomaly: 'Abnormal Pacing near Vault Entrance',
+    status: 'ACTIVE_TRACKING',
+    timestamp: '11:04:12 AM',
+    confidence: '94.8%'
+  },
+  {
+    id: 'TARGET-904',
+    camera: 'CAM-102 (Plaza West)',
+    sector: 'Sector 1 (Downtown)',
+    threatScore: 88,
+    behavior: 'Rapid Directional Shift & Sprinting away from crowd',
+    clothing: 'Red Jacket, Grey Sweatpants',
+    gaitAnomaly: 'High-Velocity Panic Gait',
+    status: 'ACTIVE_TRACKING',
+    timestamp: '11:02:45 AM',
+    confidence: '92.4%'
+  },
+  {
+    id: 'TARGET-908',
+    camera: 'CAM-105 (Waterfront)',
+    sector: 'Sector 5 (Waterfront)',
+    threatScore: 76,
+    behavior: 'Object Abandonment (Bag left at 10:48 AM)',
+    clothing: 'Dark Blue Windbreaker',
+    gaitAnomaly: 'Quick Egress after Object Drop',
+    status: 'POLICE_PINGED',
+    timestamp: '10:48:30 AM',
+    confidence: '91.0%'
+  }
+];
+
+export const AUTOMATED_REPORTS = [
+  {
+    id: 'REP-2026-0908',
+    title: 'CRITICAL THREAT REPORT: Suspicious Person & Loitering Alert',
+    generatedTime: '2026-09-08 11:05:00 UTC',
+    sector: 'Sector 1 (Downtown Central Plaza)',
+    cameraId: 'CAM-101',
+    threatLevel: 'HIGH',
+    pedestrianCountAtIncident: 312,
+    suspectId: 'TARGET-901',
+    summary: 'AI Vision Engine detected Target #901 wearing face concealment and loitering near Central Vault perimeter for 8+ minutes. MARL drone SkyGuard Alpha redirected to track target.',
+    recommendedDispatch: 'Police Unit #101 + PatrolBot Sentinel 1',
+    status: 'AUTOMATICALLY_FILED'
+  },
+  {
+    id: 'REP-2026-0907',
+    title: 'CROWD DENSITY & AGITATION THREAT REPORT',
+    generatedTime: '2026-09-08 10:58:14 UTC',
+    sector: 'Sector 1 (Plaza West Promenade)',
+    cameraId: 'CAM-102',
+    threatLevel: 'HIGH',
+    pedestrianCountAtIncident: 482,
+    suspectId: 'TARGET-904',
+    summary: 'Pedestrian count reached surge threshold (4.8 pers/m²). MediaPipe 3D-CNN detected aggressive physical gestures and rapid movement vectors.',
+    recommendedDispatch: 'Dispatch Police Rapid Unit #102',
+    status: 'AUTOMATICALLY_FILED'
   }
 ];
 
@@ -177,32 +266,6 @@ export const INCIDENT_LOGS = [
     description: 'Rapid surge in crowd density (4.2 pers/m²) accompanied by aggressive motion gestures detected near Plaza West.',
     actionTaken: 'PTZ CAM-102 Auto-Zoomed (2.4x); PatrolBot Sentinel 1 deployed',
     recommendedAction: 'Dispatch Police Unit #101 for de-escalation'
-  },
-  {
-    id: 'INC-2026-9039',
-    time: '09:42:10 AM',
-    sector: 'SEC-1 (Downtown Central Plaza)',
-    type: 'Illegal Parking & Traffic Block',
-    severity: 'MEDIUM',
-    status: 'RESOLVED',
-    aiConfidence: '94.2%',
-    modelsUsed: ['ANPR-v3', 'YOLOv8-Traffic'],
-    description: 'Vehicle #402 blocked emergency lane for >12 minutes.',
-    actionTaken: 'Automated ANPR e-ticket generated; Traffic Unit #04 notified',
-    recommendedAction: 'Tow truck dispatch request'
-  },
-  {
-    id: 'INC-2026-9038',
-    time: '09:15:00 AM',
-    sector: 'SEC-5 (West Waterfront)',
-    type: 'Abandoned Object Alert',
-    severity: 'MEDIUM',
-    status: 'INVESTIGATING',
-    aiConfidence: '92.1%',
-    modelsUsed: ['AbandonedObject-AE'],
-    description: 'Black backpack left unmoved on waterfront bench for 14+ minutes.',
-    actionTaken: 'CAM-105 locked tracking; Bomb squad unit pinged',
-    recommendedAction: 'Maintain 20m perimeter until Drone verification'
   }
 ];
 
