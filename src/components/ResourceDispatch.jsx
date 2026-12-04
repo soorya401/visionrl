@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { EMERGENCY_UNITS } from '../engine/simulationData';
-import { Siren, Shield, Flame, Ambulance, Navigation, CheckCircle2, Zap, Send } from 'lucide-react';
+import { Siren, Shield, Flame, Ambulance, Navigation, Send } from 'lucide-react';
 
-export default function ResourceDispatch({ onConfirmDispatch }) {
-  const [units, setUnits] = useState(EMERGENCY_UNITS);
-  const [selectedIncidentSector, setSelectedIncidentSector] = useState('SEC-1');
+export default function ResourceDispatch({ sharedUnits, onConfirmDispatch }) {
+  const [localUnits, setLocalUnits] = useState(EMERGENCY_UNITS);
+  const units = sharedUnits || localUnits;
 
   const handleManualDispatch = (unitId) => {
-    setUnits(prev =>
-      prev.map(u => u.id === unitId ? { ...u, status: 'DISPATCHED', eta: '1m 30s' } : u)
-    );
+    if (onConfirmDispatch) {
+      onConfirmDispatch(unitId);
+    } else {
+      setLocalUnits(prev =>
+        prev.map(u => (u.id === unitId ? { ...u, status: 'DISPATCHED', eta: '1m 30s' } : u))
+      );
+    }
   };
 
   const getIcon = (type) => {
@@ -29,12 +33,12 @@ export default function ResourceDispatch({ onConfirmDispatch }) {
           <Siren className="w-5 h-5 text-rose-400 animate-pulse" />
           <div>
             <h2 className="text-sm font-hud text-white">Smart Emergency Resource Allocation & Dispatch Matrix</h2>
-            <p className="text-[11px] text-slate-400 font-mono">Autonomous Proximity Pathfinding & Emergency Vehicle Dispatch</p>
+            <p className="text-[11px] text-slate-400 font-mono">Autonomous Proximity Pathfinding & Real-Time Digital Twin Sync</p>
           </div>
         </div>
 
         <div className="badge badge-rose text-xs font-mono">
-          AUTOMATED DISPATCH: ACTIVE
+          {units.filter(u => u.status === 'EN_ROUTE' || u.status === 'DISPATCHED').length} UNITS EN ROUTE
         </div>
       </div>
 

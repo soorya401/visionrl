@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
-import { Sparkles, AlertTriangle, Flame, Shield, Users, Radio, CheckCircle2, Zap } from 'lucide-react';
+import { Sparkles, Zap, CheckCircle2, Eye } from 'lucide-react';
 
-export default function AiAnomalyGenerator({ onDispatchUnit, onTriggerAlert }) {
+export default function AiAnomalyGenerator({
+  onTriggerAlert,
+  onInjectAnomaly,
+  onNavigateToFeeds
+}) {
   const [activePreset, setActivePreset] = useState(null);
 
   const presets = [
     {
       id: 'ANOM-01',
+      targetCamId: 'CAM-101',
       title: 'Vehicle Collision & Traffic Bottleneck',
       sector: 'Sector 1 (Central Plaza Highway)',
       severity: 'HIGH',
@@ -16,6 +21,7 @@ export default function AiAnomalyGenerator({ onDispatchUnit, onTriggerAlert }) {
     },
     {
       id: 'ANOM-02',
+      targetCamId: 'CAM-105',
       title: 'Unattended Baggage (Bomb Threat Protocol)',
       sector: 'Sector 5 (Waterfront Promenade)',
       severity: 'MEDIUM',
@@ -25,6 +31,7 @@ export default function AiAnomalyGenerator({ onDispatchUnit, onTriggerAlert }) {
     },
     {
       id: 'ANOM-03',
+      targetCamId: 'CAM-103',
       title: 'Aggressive Crowd Altercation & Weapon Threat',
       sector: 'Sector 3 (Metro Transit Gate B)',
       severity: 'CRITICAL',
@@ -36,7 +43,12 @@ export default function AiAnomalyGenerator({ onDispatchUnit, onTriggerAlert }) {
 
   const handleRunSimulation = (preset) => {
     setActivePreset(preset);
-    onTriggerAlert();
+    if (onInjectAnomaly) {
+      onInjectAnomaly(preset);
+    }
+    if (onTriggerAlert) {
+      onTriggerAlert();
+    }
   };
 
   return (
@@ -47,19 +59,36 @@ export default function AiAnomalyGenerator({ onDispatchUnit, onTriggerAlert }) {
           <Sparkles className="w-5 h-5 text-amber-400" />
           <div>
             <h2 className="text-sm font-hud text-white">AI Anomaly Scene Generator & Synthetic Threat Injector</h2>
-            <p className="text-[11px] text-slate-400 font-mono">Generative Scene Benchmark & AI Safety Evaluation Engine</p>
+            <p className="text-[11px] text-slate-400 font-mono">Inject Synthetic Threats directly into Live Cameras & Digital Twin Heatmap</p>
           </div>
         </div>
 
         <span className="badge badge-amber font-mono">SYNTHETIC INJECTOR: READY</span>
       </div>
 
+      {activePreset && (
+        <div className="glass-panel p-4 border border-emerald-500/40 bg-emerald-950/20 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs font-mono text-emerald-300">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>
+              Injected <strong>{activePreset.title}</strong> into <strong>{activePreset.targetCamId}</strong> ({activePreset.sector})
+            </span>
+          </div>
+          {onNavigateToFeeds && (
+            <button onClick={onNavigateToFeeds} className="btn-cyber text-xs">
+              <Eye className="w-3.5 h-3.5" />
+              <span>Inspect in Command Center</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Preset Scenario Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {presets.map((preset) => (
           <div key={preset.id} className="glass-panel p-5 border border-slate-800 space-y-4 hover:border-amber-500/40 transition-all">
             <div className="flex items-center justify-between">
-              <span className="font-hud text-xs font-bold text-amber-400">{preset.id}</span>
+              <span className="font-hud text-xs font-bold text-amber-400">{preset.id} → {preset.targetCamId}</span>
               <span className={`badge ${preset.severity === 'CRITICAL' ? 'badge-rose' : 'badge-amber'}`}>
                 {preset.severity}
               </span>
@@ -71,6 +100,7 @@ export default function AiAnomalyGenerator({ onDispatchUnit, onTriggerAlert }) {
             <div className="p-2.5 bg-slate-900/80 rounded-xl border border-slate-800 text-[10px] font-mono text-cyan-300 space-y-1">
               <div>Target: {preset.sector}</div>
               <div>AI Model Confidence: {preset.confidence}</div>
+              <div className="text-slate-400">Models: {preset.models.join(' • ')}</div>
             </div>
 
             <button

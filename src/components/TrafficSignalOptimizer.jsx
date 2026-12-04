@@ -1,18 +1,29 @@
 import React, { useState } from 'react';
-import { Sliders, Zap, Shield, AlertTriangle, Navigation, CheckCircle2, Clock } from 'lucide-react';
+import { Sliders, Zap } from 'lucide-react';
 
-export default function TrafficSignalOptimizer() {
-  const [signals, setSignals] = useState([
-    { id: 'SIG-101', intersection: 'Central Plaza & 4th Ave', status: 'GREEN', phaseSec: 45, emergencyOverride: false },
-    { id: 'SIG-102', intersection: 'Financial District Gate C', status: 'RED', phaseSec: 12, emergencyOverride: false },
-    { id: 'SIG-103', intersection: 'Metro Station Corridor', status: 'EMERGENCY_GREEN', phaseSec: 90, emergencyOverride: true },
-    { id: 'SIG-104', intersection: 'Waterfront Promenade West', status: 'GREEN', phaseSec: 30, emergencyOverride: false }
-  ]);
+const FALLBACK_SIGNALS = [
+  { id: 'SIG-101', intersection: 'Central Plaza & 4th Ave', status: 'GREEN', phaseSec: 45, emergencyOverride: false },
+  { id: 'SIG-102', intersection: 'Financial District Gate C', status: 'RED', phaseSec: 12, emergencyOverride: false },
+  { id: 'SIG-103', intersection: 'Metro Station Corridor', status: 'EMERGENCY_GREEN', phaseSec: 90, emergencyOverride: true },
+  { id: 'SIG-104', intersection: 'Waterfront Promenade West', status: 'GREEN', phaseSec: 30, emergencyOverride: false }
+];
+
+export default function TrafficSignalOptimizer({ sharedSignals, onToggleCorridor }) {
+  const [localSignals, setLocalSignals] = useState(FALLBACK_SIGNALS);
+  const signals = sharedSignals || localSignals;
 
   const toggleEmergencyGreen = (id) => {
-    setSignals(prev =>
-      prev.map(s => s.id === id ? { ...s, emergencyOverride: !s.emergencyOverride, status: !s.emergencyOverride ? 'EMERGENCY_GREEN' : 'GREEN' } : s)
-    );
+    if (onToggleCorridor) {
+      onToggleCorridor(id);
+    } else {
+      setLocalSignals(prev =>
+        prev.map(s =>
+          s.id === id
+            ? { ...s, emergencyOverride: !s.emergencyOverride, status: !s.emergencyOverride ? 'EMERGENCY_GREEN' : 'GREEN' }
+            : s
+        )
+      );
+    }
   };
 
   return (
@@ -23,11 +34,13 @@ export default function TrafficSignalOptimizer() {
           <Sliders className="w-5 h-5 text-amber-400" />
           <div>
             <h2 className="text-sm font-hud text-white">Smart Traffic Signal Optimization & Emergency Corridors</h2>
-            <p className="text-[11px] text-slate-400 font-mono">Dynamic Green Wave Allocation for Emergency Responders & Congestion Mitigation</p>
+            <p className="text-[11px] text-slate-400 font-mono">Dynamic Green Wave Allocation & Live Signal Phase Synchronization</p>
           </div>
         </div>
 
-        <span className="badge badge-amber font-mono">OPTIMIZATION: ACTIVE</span>
+        <span className="badge badge-amber font-mono">
+          {signals.filter(s => s.emergencyOverride).length} GREEN CORRIDORS ACTIVE
+        </span>
       </div>
 
       {/* Grid of Traffic Signal Junction Cards */}
@@ -44,14 +57,20 @@ export default function TrafficSignalOptimizer() {
                 <h4 className="text-xs font-hud font-bold text-white">{sig.intersection}</h4>
                 <p className="text-[10px] text-slate-400 font-mono">{sig.id}</p>
               </div>
-              <span className={`badge ${sig.emergencyOverride ? 'badge-emerald animate-pulse' : sig.status === 'GREEN' ? 'badge-cyan' : 'badge-rose'}`}>
+              <span
+                className={`badge ${
+                  sig.emergencyOverride ? 'badge-emerald animate-pulse' : sig.status === 'GREEN' ? 'badge-cyan' : 'badge-rose'
+                }`}
+              >
                 {sig.status}
               </span>
             </div>
 
             <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800 text-xs flex items-center justify-between font-mono">
-              <span className="text-slate-400">Phase Cycle Remaining:</span>
-              <span className="text-amber-400 font-bold">{sig.phaseSec}s</span>
+              <span className="text-slate-400">
+                {sig.emergencyOverride ? 'Emergency Corridor Hold:' : 'Phase Cycle Remaining:'}
+              </span>
+              <span className="text-amber-400 font-bold">{sig.emergencyOverride ? 'LOCKED' : `${sig.phaseSec}s`}</span>
             </div>
 
             <button

@@ -1,11 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { MarlSimulationEngine } from '../engine/marlEngine';
 import { MARL_ALGORITHMS } from '../engine/simulationData';
-import { Bot, Play, RefreshCw, Cpu, Activity, Zap, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react';
+import { Bot, Play, RefreshCw, Activity, Sparkles } from 'lucide-react';
 
-export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
-  const [selectedAlgo, setSelectedAlgo] = useState('MAPPO');
-  const [engine] = useState(() => new MarlSimulationEngine('MAPPO'));
+export default function MarlSimulator({
+  setMarlMetrics,
+  selectedAlgo: controlledAlgo,
+  setSelectedAlgo: setControlledAlgo
+}) {
+  const [localAlgo, setLocalAlgo] = useState('MAPPO');
+  const selectedAlgo = controlledAlgo || localAlgo;
+  const setSelectedAlgo = setControlledAlgo || setLocalAlgo;
+
+  const [engine] = useState(() => new MarlSimulationEngine(selectedAlgo));
   const [history, setHistory] = useState(engine.rewardHistory);
   const [isRunning, setIsRunning] = useState(true);
   const [activeScenario, setActiveScenario] = useState(null);
@@ -76,9 +83,8 @@ export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
         })}
       </div>
 
-      {/* Live Reward Curve Graph & Policy Metrics */}
+      {/* Live Reward Curve Graph & Policy Stress Tester */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Graph Card */}
         <div className="lg:col-span-2 glass-panel p-5 border border-slate-800 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-hud text-cyan-400 uppercase tracking-wider flex items-center gap-2">
@@ -88,15 +94,12 @@ export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
             <span className="font-mono text-xs text-emerald-400">Step t={history[history.length - 1]?.step}</span>
           </div>
 
-          {/* SVG Line Chart */}
           <div className="h-64 w-full relative bg-slate-950 rounded-xl p-4 border border-slate-800 flex items-end">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 500 200">
-              {/* Grid Lines */}
               <line x1="0" y1="50" x2="500" y2="50" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
               <line x1="0" y1="100" x2="500" y2="100" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
               <line x1="0" y1="150" x2="500" y2="150" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
 
-              {/* Reward Path (Cyan) */}
               <polyline
                 fill="none"
                 stroke="#06b6d4"
@@ -104,7 +107,6 @@ export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
                 points={history.map((h, i) => `${(i / (history.length - 1)) * 500},${200 - (h.reward * 1.8)}`).join(' ')}
               />
 
-              {/* Coverage Path (Emerald) */}
               <polyline
                 fill="none"
                 stroke="#10b981"
@@ -114,21 +116,19 @@ export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
               />
             </svg>
 
-            {/* Legend */}
             <div className="absolute top-3 left-3 flex gap-4 text-[10px] font-mono">
               <div className="flex items-center gap-1.5 text-cyan-400">
                 <span className="w-3 h-1 bg-cyan-400"></span>
                 <span>Cumulative Reward R_t</span>
               </div>
               <div className="flex items-center gap-1.5 text-emerald-400">
-                <span className="w-3 h-1 bg-emerald-400 border-dashed"></span>
+                <span className="w-3 h-1 bg-emerald-400"></span>
                 <span>Blindspot Coverage %</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* MARL Scenario Stress Tester */}
         <div className="glass-panel p-5 border border-slate-800 space-y-4">
           <h3 className="text-xs font-hud text-amber-400 uppercase tracking-wider flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-400" />
@@ -149,7 +149,7 @@ export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
               }`}
             >
               <div className="font-bold flex items-center justify-between">
-                <span>🚨 Sector 1 Flash Mob Surge</span>
+                <span>Sector 1 Flash Mob Surge</span>
                 <span className="text-[10px] text-rose-400">+400 Pedestrians</span>
               </div>
               <p className="text-[10px] text-slate-500 mt-1">Tests PTZ auto-clustering & drone re-routing.</p>
@@ -164,7 +164,7 @@ export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
               }`}
             >
               <div className="font-bold flex items-center justify-between">
-                <span>🔥 Sector 3 Gate B Smoke Fire</span>
+                <span>Sector 3 Gate B Smoke Fire</span>
                 <span className="text-[10px] text-amber-400">Vision Obscured</span>
               </div>
               <p className="text-[10px] text-slate-500 mt-1">Switches drones to Thermal IR imaging mode.</p>
@@ -173,7 +173,7 @@ export default function MarlSimulator({ marlMetrics, setMarlMetrics }) {
 
           {activeScenario && (
             <div className="p-3 bg-cyan-950/60 border border-cyan-500/40 rounded-xl text-[11px] text-cyan-300 font-mono animate-pulse">
-              ⚡ MARL Policy re-calculating optimal state Q-values for scenario: {activeScenario}...
+              MARL Policy re-calculating optimal state Q-values for scenario: {activeScenario}...
             </div>
           )}
         </div>

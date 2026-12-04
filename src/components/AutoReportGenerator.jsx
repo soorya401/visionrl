@@ -1,29 +1,31 @@
 import React, { useState } from 'react';
 import { AUTOMATED_REPORTS } from '../engine/simulationData';
-import { FileText, Download, Copy, Printer, CheckCircle2, Shield, Plus, Clock, AlertTriangle } from 'lucide-react';
+import { FileText, Copy, Printer, Plus } from 'lucide-react';
 
 export default function AutoReportGenerator({ customReports = [] }) {
-  const [reports, setReports] = useState([...customReports, ...AUTOMATED_REPORTS]);
-  const [selectedReport, setSelectedReport] = useState(reports[0]);
+  const [localReports, setLocalReports] = useState(AUTOMATED_REPORTS);
+  const reports = [...customReports, ...localReports];
+  const [selectedReportId, setSelectedReportId] = useState(reports[0]?.id);
+  const selectedReport = reports.find(r => r.id === selectedReportId) || reports[0];
   const [copied, setCopied] = useState(false);
 
   const handleGenerateNewReport = () => {
     const newRep = {
       id: `REP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      title: 'AUTOMATED AI THREAT REPORT: Suspicious Person & Crowd Surge',
+      title: 'AUTOMATED AI THREAT REPORT: Robbery, Crash & Racing Sweep',
       generatedTime: new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC',
       sector: 'Sector 1 (Downtown Central Plaza)',
       cameraId: 'CAM-101',
       threatLevel: 'HIGH',
       pedestrianCountAtIncident: 342,
-      suspectId: 'TARGET-909',
-      summary: 'AI Vision Engine detected masked loitering near vault entrance accompanied by rapid crowd density increase. Automated drone SkyGuard Alpha dispatched.',
+      suspectId: 'THREAT-909',
+      summary: 'AI Vision Engine detected multi-threat corridor anomaly accompanied by rapid crowd density increase. Automated drone SkyGuard Alpha dispatched.',
       recommendedDispatch: 'Police Unit #101 + EMS Medic #03',
       status: 'AUTOMATICALLY_FILED'
     };
 
-    setReports([newRep, ...reports]);
-    setSelectedReport(newRep);
+    setLocalReports([newRep, ...localReports]);
+    setSelectedReportId(newRep.id);
   };
 
   const handleCopyReport = () => {
@@ -34,7 +36,7 @@ Time: ${selectedReport.generatedTime}
 Sector: ${selectedReport.sector} (Camera: ${selectedReport.cameraId})
 Threat Level: ${selectedReport.threatLevel}
 Pedestrians Count: ${selectedReport.pedestrianCountAtIncident}
-Suspect Target: ${selectedReport.suspectId}
+Threat ID: ${selectedReport.suspectId}
 Summary: ${selectedReport.summary}
 Recommended Action: ${selectedReport.recommendedDispatch}
 Status: ${selectedReport.status}
@@ -76,7 +78,7 @@ Status: ${selectedReport.status}
             return (
               <div
                 key={rep.id}
-                onClick={() => setSelectedReport(rep)}
+                onClick={() => setSelectedReportId(rep.id)}
                 className={`glass-panel p-4 cursor-pointer transition-all border space-y-2 ${
                   isSelected ? 'border-cyan-500 bg-cyan-950/20 shadow-lg shadow-cyan-500/15' : 'border-slate-800 hover:border-slate-700'
                 }`}
@@ -131,7 +133,7 @@ Status: ${selectedReport.status}
               </div>
 
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-slate-500 text-[10px] block">SUSPECT TARGET</span>
+                <span className="text-slate-500 text-[10px] block">THREAT ID</span>
                 <span className="text-rose-400 font-bold">{selectedReport.suspectId}</span>
               </div>
             </div>
